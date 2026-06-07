@@ -7,660 +7,897 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-
   :root {
-    --teal: #0d9488;
-    --teal-light: #14b8a6;
-    --teal-dark: #0f766e;
-    --bg: #f0fdfa;
-    --surface: #ffffff;
-    --text: #0f172a;
-    --text-muted: #64748b;
-    --border: #e2e8f0;
-    --radius: 16px;
+    --teal: #0d9488; --teal-light: #14b8a6; --teal-dark: #0f766e;
+    --bg: #f0fdfa; --surface: #ffffff; --text: #0f172a;
+    --text-muted: #64748b; --border: #e2e8f0; --radius: 16px;
   }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; max-width: 430px; margin: 0 auto; display: flex; flex-direction: column; }
 
-  body {
-    font-family: 'DM Sans', sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-    max-width: 430px;
-    margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-  }
+  /* ── SCREENS ── */
+  .screen { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 32px 24px; }
+  .screen.active { display: flex; }
 
-  /* HEADER */
-  .header {
-    background: var(--surface);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 20px;
-    border-bottom: 1px solid var(--border);
-    position: sticky;
-    top: 0;
-    z-index: 100;
-  }
-  .header-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .logo-icon {
-    width: 40px; height: 40px;
-    background: var(--teal);
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-  }
+  /* ── LOGIN / CADASTRO / ESQUECI ── */
+  .auth-logo { width: 64px; height: 64px; background: var(--teal); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+  .auth-logo svg { color: white; }
+  .auth-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 4px; text-align: center; }
+  .auth-sub { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 28px; text-align: center; }
+  .auth-form { width: 100%; display: flex; flex-direction: column; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+  .form-group input { padding: 12px 14px; border-radius: 10px; border: 1.5px solid var(--border); font-family: 'DM Sans', sans-serif; font-size: 0.9rem; outline: none; transition: border .2s; background: white; }
+  .form-group input:focus { border-color: var(--teal); }
+  .pw-wrap { position: relative; }
+  .pw-wrap input { width: 100%; padding-right: 44px; }
+  .pw-toggle { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 4px; }
+  .pw-strength { height: 4px; border-radius: 4px; background: var(--border); margin-top: 6px; overflow: hidden; }
+  .pw-strength-bar { height: 100%; width: 0; border-radius: 4px; transition: width .3s, background .3s; }
+  .btn-primary { width: 100%; padding: 14px; background: var(--teal); color: white; border: none; border-radius: 12px; font-family: 'DM Sans', sans-serif; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: background .2s; margin-top: 4px; }
+  .btn-primary:hover { background: var(--teal-dark); }
+  .btn-primary:disabled { opacity: .55; cursor: not-allowed; }
+  .auth-error { color: #dc2626; font-size: 0.8rem; text-align: center; display: none; padding: 8px 12px; background: #fef2f2; border-radius: 8px; }
+  .auth-success { color: #059669; font-size: 0.8rem; text-align: center; display: none; padding: 8px 12px; background: #f0fdf4; border-radius: 8px; }
+  .auth-links { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 8px; }
+  .auth-link { background: none; border: none; font-family: 'DM Sans', sans-serif; font-size: 0.85rem; color: var(--teal); cursor: pointer; font-weight: 500; text-decoration: underline; }
+  .auth-divider { font-size: 0.78rem; color: var(--text-muted); }
+
+  /* ── APP ── */
+  #app-screen { display: none; flex-direction: column; flex: 1; padding: 0; align-items: stretch; justify-content: flex-start; }
+  #app-screen.active { display: flex; }
+
+  /* ── LOADER ── */
+  .loader-overlay { position: fixed; inset: 0; background: rgba(255,255,255,.85); display: flex; align-items: center; justify-content: center; z-index: 999; }
+  .loader-overlay.hidden { display: none; }
+  .spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--teal); border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── TOAST ── */
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 10px 20px; border-radius: 10px; font-size: 0.82rem; font-weight: 500; z-index: 999; opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+
+  /* ── HEADER ── */
+  .header { background: var(--surface); display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 40px; height: 40px; background: var(--teal); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
   .logo-icon svg { color: white; }
   .header h1 { font-size: 1.1rem; font-weight: 600; }
-  .btn-logout {
-    background: none; border: none; cursor: pointer;
-    color: var(--text-muted); padding: 6px;
-    border-radius: 8px; transition: background .2s;
-    display: flex; align-items: center;
-  }
+  .btn-logout { background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 6px; border-radius: 8px; transition: background .2s; display: flex; align-items: center; }
   .btn-logout:hover { background: #f1f5f9; }
 
-  /* NAV TABS */
-  .nav-tabs {
-    background: var(--surface);
-    display: flex;
-    border-bottom: 1px solid var(--border);
-  }
-  .tab-btn {
-    flex: 1; background: none; border: none; cursor: pointer;
-    padding: 14px 12px;
-    display: flex; flex-direction: column; align-items: center; gap: 4px;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.8rem; font-weight: 500;
-    color: var(--text-muted);
-    border-bottom: 2px solid transparent;
-    transition: all .2s;
-  }
-  .tab-btn.active {
-    color: var(--teal);
-    border-bottom-color: var(--teal);
-  }
+  /* ── NAV TABS ── */
+  .nav-tabs { background: var(--surface); display: flex; border-bottom: 1px solid var(--border); }
+  .tab-btn { flex: 1; background: none; border: none; cursor: pointer; padding: 14px 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-family: 'DM Sans', sans-serif; font-size: 0.8rem; font-weight: 500; color: var(--text-muted); border-bottom: 2px solid transparent; transition: all .2s; }
+  .tab-btn.active { color: var(--teal); border-bottom-color: var(--teal); }
   .tab-btn svg { width: 20px; height: 20px; }
 
-  /* CONTENT */
+  /* ── CONTENT ── */
   .content { flex: 1; padding: 24px 16px; overflow-y: auto; }
-
-  /* PAGE */
   .page { display: none; }
   .page.active { display: block; }
 
-  /* GREETING */
+  /* ── GREETING ── */
   .greeting { margin-bottom: 20px; }
   .greeting p { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 2px; }
   .greeting h2 { font-size: 1.5rem; font-weight: 700; }
 
-  /* CLOCK CARD */
-  .clock-card {
-    background: var(--teal);
-    border-radius: var(--radius);
-    padding: 24px 20px;
-    margin-bottom: 28px;
-    color: white;
-  }
-  .clock-date {
-    display: flex; align-items: center; gap: 6px;
-    font-size: 0.75rem; font-weight: 600; letter-spacing: .08em;
-    text-transform: uppercase; margin-bottom: 8px;
-    opacity: .85;
-  }
-  .clock-time {
-    font-size: 3.2rem; font-weight: 700; letter-spacing: -.02em;
-    line-height: 1; margin-bottom: 10px;
-  }
-  .clock-worked {
-    font-size: 0.85rem; opacity: .85; margin-bottom: 18px;
-  }
+  /* ── CLOCK CARD ── */
+  .clock-card { background: var(--teal); border-radius: var(--radius); padding: 24px 20px; margin-bottom: 28px; color: white; }
+  .clock-date { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 8px; opacity: .85; }
+  .clock-time { font-size: 3.2rem; font-weight: 700; letter-spacing: -.02em; line-height: 1; margin-bottom: 10px; }
+  .clock-worked { font-size: 0.85rem; opacity: .85; margin-bottom: 18px; }
   .clock-worked span { font-weight: 700; }
-  .btn-register {
-    width: 100%; background: white; border: none; border-radius: 12px;
-    padding: 14px; cursor: pointer;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.95rem; font-weight: 600;
-    color: var(--teal-dark);
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    transition: all .2s;
-  }
+  .btn-register { width: 100%; background: white; border: none; border-radius: 12px; padding: 14px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 0.95rem; font-weight: 600; color: var(--teal-dark); display: flex; align-items: center; justify-content: center; gap: 8px; transition: all .2s; }
   .btn-register:hover { background: #f0fdfa; transform: scale(1.01); }
+  .btn-register:disabled { opacity: .5; cursor: not-allowed; transform: none; }
   .btn-register.entrada { color: var(--teal-dark); }
   .btn-register.pausa { color: #b45309; }
   .btn-register.retorno { color: #1d4ed8; }
   .btn-register.saida { color: #dc2626; }
 
-  /* SECTION TITLE */
-  .section-title {
-    font-size: 0.72rem; font-weight: 700; letter-spacing: .1em;
-    text-transform: uppercase; color: var(--text-muted);
-    margin-bottom: 12px;
-  }
+  /* ── SECTION TITLE ── */
+  .section-title { font-size: 0.72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 12px; }
 
-  /* RECORDS CARD */
-  .records-card {
-    background: var(--surface);
-    border-radius: var(--radius);
-    border: 1px solid var(--border);
-    overflow: hidden;
-    margin-bottom: 16px;
-  }
-  .empty-msg {
-    padding: 20px; text-align: center;
-    font-size: 0.85rem; color: var(--text-muted);
-    border-bottom: 1px solid var(--border);
-  }
-  .record-row {
-    display: flex; align-items: center; gap: 14px;
-    padding: 14px 16px;
-    border-bottom: 1px solid var(--border);
-  }
+  /* ── RECORDS CARD ── */
+  .records-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; margin-bottom: 16px; }
+  .empty-msg { padding: 20px; text-align: center; font-size: 0.85rem; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+  .record-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
   .record-row:last-child { border-bottom: none; }
-  .record-icon {
-    width: 34px; height: 34px; border-radius: 50%;
-    background: #f1f5f9;
-    display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0;
-  }
+  .record-icon { width: 34px; height: 34px; border-radius: 50%; background: #f1f5f9; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .record-icon svg { width: 16px; height: 16px; color: var(--text-muted); }
   .record-icon.filled { background: #ccfbf1; }
   .record-icon.filled svg { color: var(--teal); }
   .record-label { flex: 1; font-size: 0.9rem; font-weight: 500; }
-  .record-time {
-    font-size: 0.88rem; color: var(--text-muted); font-weight: 500;
-    letter-spacing: .03em;
-  }
+  .record-time { font-size: 0.88rem; color: var(--text-muted); font-weight: 500; letter-spacing: .03em; }
   .record-time.registered { color: var(--teal); font-weight: 600; }
 
-  /* HISTORICO PAGE */
-  .historico-header {
-    display: flex; align-items: flex-start; justify-content: space-between;
-    margin-bottom: 20px;
-  }
+  /* ── HISTORICO ── */
+  .historico-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
   .historico-header h2 { font-size: 1.5rem; font-weight: 700; }
   .historico-header p { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
-  .btn-csv {
-    display: flex; align-items: center; gap: 6px;
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 10px; padding: 8px 14px;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.82rem; font-weight: 600;
-    cursor: pointer; transition: all .2s; flex-shrink: 0;
-  }
+  .btn-csv { display: flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 14px; font-family: 'DM Sans', sans-serif; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all .2s; flex-shrink: 0; }
   .btn-csv:hover { background: #f8fafc; }
-  .empty-card {
-    background: var(--surface); border-radius: var(--radius);
-    border: 1px solid var(--border);
-    padding: 32px 20px; text-align: center;
-    font-size: 0.85rem; color: var(--text-muted);
-  }
-
-  /* HISTORICO ITEMS */
-  .hist-day-card {
-    background: var(--surface); border-radius: var(--radius);
-    border: 1px solid var(--border); overflow: hidden; margin-bottom: 12px;
-  }
-  .hist-day-header {
-    padding: 12px 16px; border-bottom: 1px solid var(--border);
-    display: flex; justify-content: space-between; align-items: center;
-  }
+  .empty-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); padding: 32px 20px; text-align: center; font-size: 0.85rem; color: var(--text-muted); }
+  .hist-day-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; margin-bottom: 12px; }
+  .hist-day-header { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
   .hist-day-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
   .hist-day-total { font-size: 0.8rem; font-weight: 700; color: var(--teal); }
-  .hist-row {
-    display: flex; align-items: center; gap: 12px;
-    padding: 11px 16px; border-bottom: 1px solid var(--border);
-  }
+  .hist-row { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-bottom: 1px solid var(--border); }
   .hist-row:last-child { border-bottom: none; }
   .hist-label { font-size: 0.85rem; flex: 1; color: var(--text-muted); }
   .hist-time { font-size: 0.85rem; font-weight: 600; color: var(--text); }
 
-  /* MODAL */
-  .modal-overlay {
-    display: none; position: fixed; inset: 0;
-    background: rgba(0,0,0,.4); backdrop-filter: blur(4px);
-    z-index: 200; align-items: flex-end; justify-content: center;
-  }
+  /* ── MODAL ── */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); backdrop-filter: blur(4px); z-index: 200; align-items: flex-end; justify-content: center; }
   .modal-overlay.open { display: flex; }
-  .modal {
-    background: white; border-radius: 20px 20px 0 0;
-    padding: 28px 20px; width: 100%; max-width: 430px;
-    animation: slideUp .3s ease;
-  }
+  .modal { background: white; border-radius: 20px 20px 0 0; padding: 28px 20px; width: 100%; max-width: 430px; animation: slideUp .3s ease; }
   @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
   .modal h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; }
   .modal p { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px; }
   .modal-time { font-size: 2rem; font-weight: 700; color: var(--teal); text-align: center; margin-bottom: 20px; }
   .modal-btns { display: flex; gap: 10px; }
-  .btn-cancel {
-    flex: 1; padding: 13px; border-radius: 12px;
-    border: 1px solid var(--border); background: white;
-    font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 600;
-    cursor: pointer;
-  }
-  .btn-confirm {
-    flex: 2; padding: 13px; border-radius: 12px;
-    border: none; background: var(--teal);
-    color: white; font-family: 'DM Sans', sans-serif;
-    font-size: 0.9rem; font-weight: 600; cursor: pointer;
-    transition: background .2s;
-  }
+  .btn-cancel { flex: 1; padding: 13px; border-radius: 12px; border: 1px solid var(--border); background: white; font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+  .btn-confirm { flex: 2; padding: 13px; border-radius: 12px; border: none; background: var(--teal); color: white; font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: background .2s; }
   .btn-confirm:hover { background: var(--teal-dark); }
 </style>
 </head>
 <body>
 
-<!-- HEADER -->
-<header class="header">
-  <div class="header-left">
-    <div class="logo-icon">
-      <svg width="20" height="20" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
-      </svg>
-    </div>
-    <h1>Ponto</h1>
-  </div>
-  <button class="btn-logout" onclick="logout()" title="Sair">
-    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-      <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
-    </svg>
-  </button>
-</header>
+<!-- LOADER -->
+<div class="loader-overlay" id="loader"><div class="spinner"></div></div>
 
-<!-- NAV TABS -->
-<nav class="nav-tabs">
-  <button class="tab-btn active" id="tab-ponto" onclick="switchTab('ponto')">
-    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ═══ LOGIN ═══ -->
+<div id="login-screen" class="screen active">
+  <div class="auth-logo">
+    <svg width="28" height="28" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
     </svg>
-    Ponto
-  </button>
-  <button class="tab-btn" id="tab-historico" onclick="switchTab('historico')">
-    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-      <path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/>
-    </svg>
-    Histórico
-  </button>
-</nav>
-
-<!-- CONTENT -->
-<div class="content">
-
-  <!-- PÁGINA PONTO -->
-  <div class="page active" id="page-ponto">
-    <div class="greeting">
-      <p id="greeting-user">Olá, usuário</p>
-      <h2>Bater ponto</h2>
+  </div>
+  <div class="auth-title">Ponto Eletrônico</div>
+  <div class="auth-sub">MS Segurança Privada</div>
+  <div class="auth-form">
+    <div class="form-group">
+      <label>E-mail</label>
+      <input type="email" id="inp-email" placeholder="seu@email.com" autocomplete="email">
     </div>
+    <div class="form-group">
+      <label>Senha</label>
+      <div class="pw-wrap">
+        <input type="password" id="inp-senha" placeholder="••••••••" autocomplete="current-password">
+        <button class="pw-toggle" type="button" onclick="togglePw('inp-senha',this)" tabindex="-1">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="auth-error" id="login-error">E-mail ou senha inválidos.</div>
+    <button class="btn-primary" id="btn-login" onclick="doLogin()">Entrar</button>
+    <div class="auth-links">
+      <button class="auth-link" onclick="showScreen('forgot-screen')">Esqueci minha senha</button>
+      <div class="auth-divider">— ou —</div>
+      <button class="auth-link" onclick="showScreen('cadastro-screen')">Criar nova conta</button>
+    </div>
+  </div>
+</div>
 
-    <div class="clock-card">
-      <div class="clock-date">
-        <svg width="14" height="14" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">
+<!-- ═══ CADASTRO ═══ -->
+<div id="cadastro-screen" class="screen">
+  <div class="auth-logo">
+    <svg width="28" height="28" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+    </svg>
+  </div>
+  <div class="auth-title">Criar Conta</div>
+  <div class="auth-sub">Preencha os dados para se cadastrar</div>
+  <div class="auth-form">
+    <div class="form-group">
+      <label>Nome completo</label>
+      <input type="text" id="cad-nome" placeholder="Seu nome" autocomplete="name">
+    </div>
+    <div class="form-group">
+      <label>E-mail</label>
+      <input type="email" id="cad-email" placeholder="seu@email.com" autocomplete="email">
+    </div>
+    <div class="form-group">
+      <label>Senha</label>
+      <div class="pw-wrap">
+        <input type="password" id="cad-senha" placeholder="Mínimo 6 caracteres" oninput="checkPwStrength(this)" autocomplete="new-password">
+        <button class="pw-toggle" type="button" onclick="togglePw('cad-senha',this)" tabindex="-1">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+      <div class="pw-strength"><div class="pw-strength-bar" id="pw-bar"></div></div>
+    </div>
+    <div class="form-group">
+      <label>Confirmar senha</label>
+      <div class="pw-wrap">
+        <input type="password" id="cad-senha2" placeholder="Repita a senha" autocomplete="new-password">
+        <button class="pw-toggle" type="button" onclick="togglePw('cad-senha2',this)" tabindex="-1">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="auth-error" id="cad-error">Erro ao criar conta.</div>
+    <div class="auth-success" id="cad-success">Conta criada! Faça login.</div>
+    <button class="btn-primary" id="btn-cad" onclick="doCadastro()">Criar conta</button>
+    <div class="auth-links">
+      <button class="auth-link" onclick="showScreen('login-screen')">← Voltar ao login</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ESQUECI SENHA ═══ -->
+<div id="forgot-screen" class="screen">
+  <div class="auth-logo">
+    <svg width="28" height="28" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+    </svg>
+  </div>
+  <div class="auth-title">Recuperar Senha</div>
+  <div class="auth-sub">Enviaremos um link de redefinição para seu e-mail</div>
+  <div class="auth-form">
+    <div class="form-group">
+      <label>E-mail cadastrado</label>
+      <input type="email" id="forgot-email" placeholder="seu@email.com" autocomplete="email">
+    </div>
+    <div class="auth-error" id="forgot-error">E-mail não encontrado.</div>
+    <div class="auth-success" id="forgot-success">E-mail enviado! Verifique sua caixa de entrada.</div>
+    <button class="btn-primary" id="btn-forgot" onclick="doForgot()">Enviar e-mail</button>
+    <div class="auth-links">
+      <button class="auth-link" onclick="showScreen('login-screen')">← Voltar ao login</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ APP ═══ -->
+<div id="app-screen">
+
+  <header class="header">
+    <div class="header-left">
+      <div class="logo-icon">
+        <svg width="20" height="20" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
         </svg>
-        <span id="clock-date-label">SÁBADO, 07 DE JUNHO</span>
       </div>
-      <div class="clock-time" id="clock-display">00:00:00</div>
-      <div class="clock-worked">Trabalhadas hoje: <span id="worked-today">0h 00m</span></div>
-      <button class="btn-register entrada" id="btn-main" onclick="openModal()">
-        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
-        </svg>
-        <span id="btn-main-label">Registrar Entrada</span>
-      </button>
+      <h1>Ponto</h1>
+    </div>
+    <button class="btn-logout" onclick="doLogout()" title="Sair">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+      </svg>
+    </button>
+  </header>
+
+  <nav class="nav-tabs">
+    <button class="tab-btn active" id="tab-ponto" onclick="switchTab('ponto')">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+      </svg>
+      Ponto
+    </button>
+    <button class="tab-btn" id="tab-historico" onclick="switchTab('historico')">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/>
+      </svg>
+      Histórico
+    </button>
+  </nav>
+
+  <div class="content">
+
+    <!-- PÁGINA PONTO -->
+    <div class="page active" id="page-ponto">
+      <div class="greeting">
+        <p id="greeting-user">Olá,</p>
+        <h2>Bater ponto</h2>
+      </div>
+      <div class="clock-card">
+        <div class="clock-date">
+          <svg width="14" height="14" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+          </svg>
+          <span id="clock-date-label"></span>
+        </div>
+        <div class="clock-time" id="clock-display">00:00:00</div>
+        <div class="clock-worked">Trabalhadas hoje: <span id="worked-today">0h 00m</span></div>
+        <button class="btn-register entrada" id="btn-main" onclick="openModal()">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+          </svg>
+          <span id="btn-main-label">Registrar Entrada</span>
+        </button>
+      </div>
+      <p class="section-title">Registros de Hoje</p>
+      <div class="records-card">
+        <div class="empty-msg" id="empty-msg">Nenhum registro hoje. Comece batendo a entrada.</div>
+        <div class="record-row">
+          <div class="record-icon" id="icon-entrada"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+          <span class="record-label">Entrada</span>
+          <span class="record-time" id="time-entrada">-- : --</span>
+        </div>
+        <div class="record-row">
+          <div class="record-icon" id="icon-pausa"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+          <span class="record-label">Pausa</span>
+          <span class="record-time" id="time-pausa">-- : --</span>
+        </div>
+        <div class="record-row">
+          <div class="record-icon" id="icon-retorno"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+          <span class="record-label">Retorno</span>
+          <span class="record-time" id="time-retorno">-- : --</span>
+        </div>
+        <div class="record-row">
+          <div class="record-icon" id="icon-saida"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+          <span class="record-label">Saída</span>
+          <span class="record-time" id="time-saida">-- : --</span>
+        </div>
+      </div>
     </div>
 
-    <p class="section-title">Registros de Hoje</p>
-
-    <div class="records-card">
-      <div class="empty-msg" id="empty-msg">Nenhum registro hoje. Comece batendo a entrada.</div>
-      <div class="record-row">
-        <div class="record-icon" id="icon-entrada">
-          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
-          </svg>
+    <!-- PÁGINA HISTÓRICO -->
+    <div class="page" id="page-historico">
+      <div class="historico-header">
+        <div>
+          <h2>Histórico</h2>
+          <p>Últimos 30 dias</p>
         </div>
-        <span class="record-label">Entrada</span>
-        <span class="record-time" id="time-entrada">-- : --</span>
+        <button class="btn-csv" onclick="exportCSV()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          CSV
+        </button>
       </div>
-      <div class="record-row">
-        <div class="record-icon" id="icon-pausa">
-          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
-          </svg>
-        </div>
-        <span class="record-label">Pausa</span>
-        <span class="record-time" id="time-pausa">-- : --</span>
-      </div>
-      <div class="record-row">
-        <div class="record-icon" id="icon-retorno">
-          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
-          </svg>
-        </div>
-        <span class="record-label">Retorno</span>
-        <span class="record-time" id="time-retorno">-- : --</span>
-      </div>
-      <div class="record-row">
-        <div class="record-icon" id="icon-saida">
-          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
-          </svg>
-        </div>
-        <span class="record-label">Saída</span>
-        <span class="record-time" id="time-saida">-- : --</span>
+      <div id="historico-list">
+        <div class="empty-card" id="historico-empty">Nenhum registro encontrado.</div>
       </div>
     </div>
+
   </div>
-
-  <!-- PÁGINA HISTÓRICO -->
-  <div class="page" id="page-historico">
-    <div class="historico-header">
-      <div>
-        <h2>Histórico</h2>
-        <p>Últimos 30 dias</p>
-      </div>
-      <button class="btn-csv" onclick="exportCSV()">
-        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-        </svg>
-        CSV
-      </button>
-    </div>
-    <div id="historico-list">
-      <div class="empty-card" id="historico-empty">Nenhum registro nos últimos 30 dias.</div>
-    </div>
-  </div>
-
 </div>
 
 <!-- MODAL CONFIRMAÇÃO -->
 <div class="modal-overlay" id="modal">
   <div class="modal">
     <h3 id="modal-title">Registrar Entrada</h3>
-    <p id="modal-desc">Confirmar registro de entrada agora?</p>
+    <p id="modal-desc">Confirmar registro agora?</p>
     <div class="modal-time" id="modal-time">00:00:00</div>
     <div class="modal-btns">
       <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
-      <button class="btn-confirm" onclick="confirmRegister()">Confirmar</button>
+      <button class="btn-confirm" id="btn-confirm" onclick="confirmRegister()">Confirmar</button>
     </div>
   </div>
 </div>
 
 <script>
-// ─── STATE ───────────────────────────────────────────────
-const USER = 'paulojardim90';
-const STEPS = ['entrada', 'pausa', 'retorno', 'saida'];
-const STEP_LABELS = {
-  entrada: 'Registrar Entrada',
-  pausa: 'Registrar Pausa',
-  retorno: 'Registrar Retorno',
-  saida: 'Registrar Saída'
-};
-const STEP_CLASSES = {
-  entrada: 'entrada',
-  pausa: 'pausa',
-  retorno: 'retorno',
-  saida: 'saida'
-};
+// ─── FIREBASE CONFIG ─────────────────────────────────────────
+var FIREBASE_API_KEY    = "AIzaSyD53cRufOrqFX_JNBlbTB-wiv7ARSDFbUY";
+var FIREBASE_AUTH_DOMAIN= "pj-tecnologia-e-sistemas-ponto.firebaseapp.com";
+var PROJECT_ID          = "pj-tecnologia-e-sistemas-ponto";
+var AUTH_BASE           = "https://identitytoolkit.googleapis.com/v1/accounts";
+var FS_BASE             = "https://firestore.googleapis.com/v1/projects/" + PROJECT_ID + "/databases/(default)/documents";
 
-let records = JSON.parse(localStorage.getItem('ponto_records') || '[]');
-let today = todayKey();
-let currentStep = 0;
-let clockInterval;
+// ─── ESTADO ──────────────────────────────────────────────────
+var STEPS       = ['entrada','pausa','retorno','saida'];
+var STEP_LABELS = { entrada:'Registrar Entrada', pausa:'Registrar Pausa', retorno:'Registrar Retorno', saida:'Registrar Saída' };
+var STEP_CLASSES= { entrada:'entrada', pausa:'pausa', retorno:'retorno', saida:'saida' };
+var currentUser = null;   // { uid, email, displayName, idToken, refreshToken }
+var todayRecords= [];
+var allRecords  = [];
+var currentStep = 0;
+var clockInterval;
 
-// ─── INIT ─────────────────────────────────────────────────
+// ─── HELPERS ─────────────────────────────────────────────────
 function todayKey() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  var d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function showLoader(v) { document.getElementById('loader').classList.toggle('hidden', !v); }
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 2800);
+}
+function parseTime(s) {
+  var parts = s.split(':').map(Number);
+  var d = new Date(); d.setHours(parts[0], parts[1], 0, 0); return d;
+}
+function showScreen(id) {
+  ['login-screen','cadastro-screen','forgot-screen'].forEach(function(s){
+    var el = document.getElementById(s);
+    el.classList.toggle('active', s === id);
+  });
+  // limpar erros/sucesso ao trocar tela
+  document.querySelectorAll('.auth-error,.auth-success').forEach(function(e){ e.style.display='none'; });
+}
+function togglePw(inputId, btn) {
+  var inp = document.getElementById(inputId);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+function checkPwStrength(inp) {
+  var v = inp.value;
+  var bar = document.getElementById('pw-bar');
+  var score = 0;
+  if (v.length >= 6) score++;
+  if (v.length >= 10) score++;
+  if (/[A-Z]/.test(v)) score++;
+  if (/[0-9]/.test(v)) score++;
+  if (/[^A-Za-z0-9]/.test(v)) score++;
+  var pct  = (score / 5) * 100;
+  var color= score <= 1 ? '#ef4444' : score <= 3 ? '#f59e0b' : '#10b981';
+  bar.style.width = pct + '%';
+  bar.style.background = color;
 }
 
-function init() {
-  document.getElementById('greeting-user').textContent = `Olá, ${USER}`;
+// ─── XHR HELPER ──────────────────────────────────────────────
+function xhr(method, url, data, cb) {
+  var req = new XMLHttpRequest();
+  req.open(method, url, true);
+  req.setRequestHeader('Content-Type', 'application/json');
+  req.onreadystatechange = function() {
+    if (req.readyState === 4) {
+      try { cb(null, JSON.parse(req.responseText), req.status); }
+      catch(e) { cb(e, null, req.status); }
+    }
+  };
+  req.send(data ? JSON.stringify(data) : null);
+}
+
+// ─── AUTH – token refresh ─────────────────────────────────────
+function refreshToken(cb) {
+  var rt = localStorage.getItem('ponto_refresh');
+  if (!rt) { cb('no_refresh'); return; }
+  xhr('POST',
+    'https://securetoken.googleapis.com/v1/token?key=' + FIREBASE_API_KEY,
+    { grant_type: 'refresh_token', refresh_token: rt },
+    function(err, data) {
+      if (err || !data.id_token) { cb('refresh_fail'); return; }
+      currentUser.idToken = data.id_token;
+      localStorage.setItem('ponto_token', data.id_token);
+      cb(null);
+    }
+  );
+}
+function withToken(cb) {
+  if (!currentUser) { cb('not_logged'); return; }
+  cb(null);
+}
+
+// ─── AUTH – LOGIN ─────────────────────────────────────────────
+window.doLogin = function() {
+  var email = document.getElementById('inp-email').value.trim();
+  var senha = document.getElementById('inp-senha').value;
+  var errEl = document.getElementById('login-error');
+  errEl.style.display = 'none';
+  if (!email || !senha) { errEl.textContent = 'Preencha e-mail e senha.'; errEl.style.display='block'; return; }
+  showLoader(true);
+  document.getElementById('btn-login').disabled = true;
+  xhr('POST', AUTH_BASE + ':signInWithPassword?key=' + FIREBASE_API_KEY,
+    { email: email, password: senha, returnSecureToken: true },
+    function(err, data, status) {
+      document.getElementById('btn-login').disabled = false;
+      if (err || !data.idToken) {
+        showLoader(false);
+        var msg = 'E-mail ou senha inválidos.';
+        if (data && data.error && data.error.message === 'TOO_MANY_ATTEMPTS_TRY_LATER') msg = 'Muitas tentativas. Tente mais tarde.';
+        errEl.textContent = msg; errEl.style.display = 'block';
+        return;
+      }
+      var displayName = data.displayName || email.split('@')[0];
+      currentUser = { uid: data.localId, email: data.email, displayName: displayName, idToken: data.idToken, refreshToken: data.refreshToken };
+      localStorage.setItem('ponto_token', data.idToken);
+      localStorage.setItem('ponto_refresh', data.refreshToken);
+      localStorage.setItem('ponto_user', JSON.stringify({ uid: data.localId, email: data.email, displayName: displayName }));
+      onUserReady();
+    }
+  );
+};
+document.getElementById('inp-senha').addEventListener('keydown', function(e){ if(e.key==='Enter') window.doLogin(); });
+
+// ─── AUTH – CADASTRO ──────────────────────────────────────────
+window.doCadastro = function() {
+  var nome   = document.getElementById('cad-nome').value.trim();
+  var email  = document.getElementById('cad-email').value.trim();
+  var senha  = document.getElementById('cad-senha').value;
+  var senha2 = document.getElementById('cad-senha2').value;
+  var errEl  = document.getElementById('cad-error');
+  var okEl   = document.getElementById('cad-success');
+  errEl.style.display = 'none'; okEl.style.display = 'none';
+
+  if (!nome || !email || !senha) { errEl.textContent='Preencha todos os campos.'; errEl.style.display='block'; return; }
+  if (senha.length < 6) { errEl.textContent='A senha deve ter no mínimo 6 caracteres.'; errEl.style.display='block'; return; }
+  if (senha !== senha2) { errEl.textContent='As senhas não coincidem.'; errEl.style.display='block'; return; }
+
+  showLoader(true);
+  document.getElementById('btn-cad').disabled = true;
+  // 1) Criar usuário
+  xhr('POST', AUTH_BASE + ':signUp?key=' + FIREBASE_API_KEY,
+    { email: email, password: senha, returnSecureToken: true },
+    function(err, data, status) {
+      if (err || !data.idToken) {
+        showLoader(false);
+        document.getElementById('btn-cad').disabled = false;
+        var msg = 'Erro ao criar conta.';
+        if (data && data.error) {
+          if (data.error.message === 'EMAIL_EXISTS') msg = 'Este e-mail já está cadastrado.';
+          else if (data.error.message === 'WEAK_PASSWORD : Password should be at least 6 characters') msg = 'Senha muito fraca (mínimo 6 caracteres).';
+        }
+        errEl.textContent = msg; errEl.style.display = 'block';
+        return;
+      }
+      // 2) Atualizar displayName
+      xhr('POST', AUTH_BASE + ':update?key=' + FIREBASE_API_KEY,
+        { idToken: data.idToken, displayName: nome, returnSecureToken: true },
+        function(err2, data2) {
+          // 3) Salvar perfil no Firestore
+          var uid = data.localId;
+          var token = data2 ? (data2.idToken || data.idToken) : data.idToken;
+          var fsUrl = FS_BASE + '/usuarios/' + uid + '?updateMask.fieldPaths=nome&updateMask.fieldPaths=email&updateMask.fieldPaths=criadoEm';
+          xhr('PATCH', fsUrl + '&access_token=' + token,
+            { fields: { nome: {stringValue: nome}, email: {stringValue: email}, criadoEm: {stringValue: new Date().toISOString()} } },
+            function(){ /* ignora erro aqui */ }
+          );
+          showLoader(false);
+          document.getElementById('btn-cad').disabled = false;
+          okEl.textContent = 'Conta criada com sucesso! Faça login.';
+          okEl.style.display = 'block';
+          // limpar campos
+          ['cad-nome','cad-email','cad-senha','cad-senha2'].forEach(function(id){ document.getElementById(id).value=''; });
+          document.getElementById('pw-bar').style.width = '0';
+          setTimeout(function(){ showScreen('login-screen'); }, 2000);
+        }
+      );
+    }
+  );
+};
+
+// ─── AUTH – ESQUECI SENHA ─────────────────────────────────────
+window.doForgot = function() {
+  var email = document.getElementById('forgot-email').value.trim();
+  var errEl = document.getElementById('forgot-error');
+  var okEl  = document.getElementById('forgot-success');
+  errEl.style.display='none'; okEl.style.display='none';
+  if (!email) { errEl.textContent='Informe seu e-mail.'; errEl.style.display='block'; return; }
+  showLoader(true);
+  document.getElementById('btn-forgot').disabled = true;
+  xhr('POST', AUTH_BASE + ':sendOobCode?key=' + FIREBASE_API_KEY,
+    { requestType: 'PASSWORD_RESET', email: email },
+    function(err, data, status) {
+      showLoader(false);
+      document.getElementById('btn-forgot').disabled = false;
+      if (err || (data && data.error)) {
+        var msg = 'Erro ao enviar e-mail.';
+        if (data && data.error && data.error.message === 'EMAIL_NOT_FOUND') msg = 'E-mail não encontrado.';
+        errEl.textContent = msg; errEl.style.display = 'block';
+        return;
+      }
+      okEl.textContent = 'E-mail enviado! Verifique sua caixa de entrada (e spam).';
+      okEl.style.display = 'block';
+      document.getElementById('forgot-email').value = '';
+    }
+  );
+};
+
+// ─── AUTH – LOGOUT ────────────────────────────────────────────
+window.doLogout = function() {
+  if (!confirm('Deseja sair?')) return;
+  currentUser = null;
+  todayRecords = []; allRecords = []; currentStep = 0;
+  localStorage.removeItem('ponto_token');
+  localStorage.removeItem('ponto_refresh');
+  localStorage.removeItem('ponto_user');
+  clearInterval(clockInterval);
+  document.getElementById('app-screen').classList.remove('active');
+  document.getElementById('app-screen').style.display = 'none';
+  showScreen('login-screen');
+};
+
+// ─── AUTO LOGIN ───────────────────────────────────────────────
+(function autoLogin() {
+  var saved = localStorage.getItem('ponto_user');
+  var token = localStorage.getItem('ponto_token');
+  var rt    = localStorage.getItem('ponto_refresh');
+  if (!saved || !rt) return;
+  var u = JSON.parse(saved);
+  currentUser = { uid: u.uid, email: u.email, displayName: u.displayName, idToken: token || '', refreshToken: rt };
+  // validar token com refresh
+  showLoader(true);
+  xhr('POST',
+    'https://securetoken.googleapis.com/v1/token?key=' + FIREBASE_API_KEY,
+    { grant_type: 'refresh_token', refresh_token: rt },
+    function(err, data) {
+      if (err || !data.id_token) { showLoader(false); currentUser = null; return; }
+      currentUser.idToken = data.id_token;
+      localStorage.setItem('ponto_token', data.id_token);
+      onUserReady();
+    }
+  );
+})();
+
+// ─── ON USER READY ────────────────────────────────────────────
+function onUserReady() {
+  showLoader(true);
+  ['login-screen','cadastro-screen','forgot-screen'].forEach(function(id){
+    var el = document.getElementById(id);
+    el.classList.remove('active');
+    el.style.display = 'none';
+  });
+  var app = document.getElementById('app-screen');
+  app.style.display = 'flex';
+  app.classList.add('active');
+  document.getElementById('greeting-user').textContent = 'Olá, ' + currentUser.displayName;
   startClock();
   renderDateLabel();
-  loadTodayState();
-  renderHistorico();
+  loadAllRecords(function() {
+    loadTodayState();
+    renderHistorico();
+    showLoader(false);
+  });
 }
 
+// ─── FIRESTORE REST ───────────────────────────────────────────
+function loadAllRecords(cb) {
+  var cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 30);
+  var url = FS_BASE + ':runQuery';
+  var body = {
+    structuredQuery: {
+      from: [{ collectionId: 'registros' }],
+      where: {
+        compositeFilter: {
+          op: 'AND',
+          filters: [
+            { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: currentUser.uid } } },
+            { fieldFilter: { field: { fieldPath: 'ts' }, op: 'GREATER_THAN_OR_EQUAL', value: { timestampValue: cutoff.toISOString() } } }
+          ]
+        }
+      },
+      orderBy: [{ field: { fieldPath: 'ts' }, direction: 'ASCENDING' }]
+    }
+  };
+  xhrAuth('POST', url, body, function(err, data) {
+    allRecords = [];
+    if (!err && Array.isArray(data)) {
+      data.forEach(function(item) {
+        if (item.document && item.document.fields) {
+          var f = item.document.fields;
+          allRecords.push({
+            uid:  f.uid  ? f.uid.stringValue  : '',
+            date: f.date ? f.date.stringValue : '',
+            type: f.type ? f.type.stringValue : '',
+            time: f.time ? f.time.stringValue : '',
+          });
+        }
+      });
+    }
+    todayRecords = allRecords.filter(function(r){ return r.date === todayKey(); });
+    cb && cb();
+  });
+}
+
+function saveRecord(step, timeStr, cb) {
+  var uid   = currentUser.uid;
+  var date  = todayKey();
+  var docId = uid + '_' + date + '_' + step;
+  var url   = FS_BASE + '/registros/' + docId;
+  var body  = {
+    fields: {
+      uid:  { stringValue: uid },
+      date: { stringValue: date },
+      type: { stringValue: step },
+      time: { stringValue: timeStr },
+      ts:   { timestampValue: new Date().toISOString() }
+    }
+  };
+  xhrAuth('PATCH', url, body, function(err) {
+    if (!err) {
+      var rec = { uid: uid, date: date, type: step, time: timeStr };
+      allRecords.push(rec);
+      todayRecords.push(rec);
+    }
+    cb && cb(err);
+  });
+}
+
+function xhrAuth(method, url, body, cb) {
+  var token = currentUser ? currentUser.idToken : '';
+  var fullUrl = url + (url.indexOf('?')>=0 ? '&' : '?') + 'access_token=' + encodeURIComponent(token);
+  var req = new XMLHttpRequest();
+  req.open(method, fullUrl, true);
+  req.setRequestHeader('Content-Type', 'application/json');
+  req.onreadystatechange = function() {
+    if (req.readyState === 4) {
+      if (req.status === 401) {
+        // token expirado — tentar refresh
+        refreshToken(function(err) {
+          if (err) { cb('auth_error', null); return; }
+          xhrAuth(method, url, body, cb); // retry
+        });
+        return;
+      }
+      try { cb(null, JSON.parse(req.responseText)); }
+      catch(e) { cb(null, null); }
+    }
+  };
+  req.send(body ? JSON.stringify(body) : null);
+}
+
+// ─── CLOCK ────────────────────────────────────────────────────
 function startClock() {
   updateClock();
   clockInterval = setInterval(updateClock, 1000);
 }
-
 function updateClock() {
-  const now = new Date();
-  const h = String(now.getHours()).padStart(2,'0');
-  const m = String(now.getMinutes()).padStart(2,'0');
-  const s = String(now.getSeconds()).padStart(2,'0');
-  document.getElementById('clock-display').textContent = `${h}:${m}:${s}`;
-  document.getElementById('modal-time').textContent = `${h}:${m}:${s}`;
+  var now = new Date();
+  var h = String(now.getHours()).padStart(2,'0');
+  var m = String(now.getMinutes()).padStart(2,'0');
+  var s = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('clock-display').textContent = h+':'+m+':'+s;
+  var mt = document.getElementById('modal-time');
+  if (mt) mt.textContent = h+':'+m+':'+s;
   updateWorked();
 }
-
 function renderDateLabel() {
-  const DAYS = ['DOMINGO','SEGUNDA','TERÇA','QUARTA','QUINTA','SEXTA','SÁBADO'];
-  const MONTHS = ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
-  const d = new Date();
+  var DAYS   = ['DOMINGO','SEGUNDA','TERÇA','QUARTA','QUINTA','SEXTA','SÁBADO'];
+  var MONTHS = ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
+  var d = new Date();
   document.getElementById('clock-date-label').textContent =
-    `${DAYS[d.getDay()]}, ${String(d.getDate()).padStart(2,'0')} DE ${MONTHS[d.getMonth()]}`;
+    DAYS[d.getDay()] + ', ' + String(d.getDate()).padStart(2,'0') + ' DE ' + MONTHS[d.getMonth()];
 }
 
+// ─── TODAY STATE ──────────────────────────────────────────────
 function loadTodayState() {
-  const todayRecords = records.filter(r => r.date === today);
-  const steps = ['entrada','pausa','retorno','saida'];
-  
-  steps.forEach(step => {
-    const rec = todayRecords.find(r => r.type === step);
+  STEPS.forEach(function(step) {
+    var rec = todayRecords.find(function(r){ return r.type === step; });
     if (rec) {
-      document.getElementById(`time-${step}`).textContent = rec.time;
-      document.getElementById(`time-${step}`).classList.add('registered');
-      document.getElementById(`icon-${step}`).classList.add('filled');
+      document.getElementById('time-'+step).textContent = rec.time;
+      document.getElementById('time-'+step).classList.add('registered');
+      document.getElementById('icon-'+step).classList.add('filled');
     }
   });
-
-  // determinar próximo passo
-  const registered = steps.filter(s => todayRecords.find(r => r.type === s));
-  currentStep = registered.length;
-
+  currentStep = STEPS.filter(function(s){ return todayRecords.find(function(r){ return r.type===s; }); }).length;
   updateBtn();
-  if (todayRecords.length > 0) {
-    document.getElementById('empty-msg').style.display = 'none';
-  }
+  if (todayRecords.length > 0) document.getElementById('empty-msg').style.display = 'none';
   updateWorked();
 }
 
 function updateBtn() {
-  const btn = document.getElementById('btn-main');
-  const label = document.getElementById('btn-main-label');
-  if (currentStep >= 4) {
-    btn.disabled = true;
-    btn.style.opacity = '.5';
-    label.textContent = 'Ponto encerrado';
-    return;
-  }
-  const step = STEPS[currentStep];
-  btn.className = `btn-register ${STEP_CLASSES[step]}`;
+  var btn   = document.getElementById('btn-main');
+  var label = document.getElementById('btn-main-label');
+  if (currentStep >= 4) { btn.disabled = true; label.textContent = 'Ponto encerrado'; return; }
+  var step = STEPS[currentStep];
+  btn.className = 'btn-register ' + STEP_CLASSES[step];
+  btn.disabled = false;
   label.textContent = STEP_LABELS[step];
 }
 
 function updateWorked() {
-  const todayRecs = records.filter(r => r.date === today);
-  const entrada = todayRecs.find(r => r.type === 'entrada');
-  const saida = todayRecs.find(r => r.type === 'saida');
-  
+  var entrada = todayRecords.find(function(r){ return r.type==='entrada'; });
+  var saida   = todayRecords.find(function(r){ return r.type==='saida'; });
   if (!entrada) { document.getElementById('worked-today').textContent = '0h 00m'; return; }
-
-  const from = parseTime(entrada.time);
-  const to = saida ? parseTime(saida.time) : new Date();
-  
-  // subtract pausa-retorno
-  const pausaRec = todayRecs.find(r => r.type === 'pausa');
-  const retornoRec = todayRecs.find(r => r.type === 'retorno');
-  let pauseMs = 0;
-  if (pausaRec && retornoRec) {
-    pauseMs = parseTime(retornoRec.time) - parseTime(pausaRec.time);
-  }
-
-  let diffMs = to - from - pauseMs;
-  if (diffMs < 0) diffMs = 0;
-  const totalMin = Math.floor(diffMs / 60000);
-  const h = Math.floor(totalMin / 60);
-  const m = totalMin % 60;
-  document.getElementById('worked-today').textContent = `${h}h ${String(m).padStart(2,'0')}m`;
+  var from = parseTime(entrada.time);
+  var to   = saida ? parseTime(saida.time) : new Date();
+  var pRec = todayRecords.find(function(r){ return r.type==='pausa'; });
+  var rRec = todayRecords.find(function(r){ return r.type==='retorno'; });
+  var pauseMs = (pRec && rRec) ? parseTime(rRec.time) - parseTime(pRec.time) : 0;
+  var diffMs  = Math.max(0, to - from - pauseMs);
+  var totalMin = Math.floor(diffMs / 60000);
+  document.getElementById('worked-today').textContent =
+    Math.floor(totalMin/60) + 'h ' + String(totalMin%60).padStart(2,'0') + 'm';
 }
 
-function parseTime(timeStr) {
-  const [h, m] = timeStr.split(':').map(Number);
-  const d = new Date();
-  d.setHours(h, m, 0, 0);
-  return d;
-}
-
-// ─── MODAL ────────────────────────────────────────────────
-function openModal() {
+// ─── MODAL ────────────────────────────────────────────────────
+window.openModal = function() {
   if (currentStep >= 4) return;
-  const step = STEPS[currentStep];
+  var step = STEPS[currentStep];
   document.getElementById('modal-title').textContent = STEP_LABELS[step];
-  document.getElementById('modal-desc').textContent = `Confirmar registro de ${step} agora?`;
+  document.getElementById('modal-desc').textContent  = 'Confirmar registro de ' + step + ' agora?';
   document.getElementById('modal').classList.add('open');
-}
-
-function closeModal() {
+};
+window.closeModal = function() {
   document.getElementById('modal').classList.remove('open');
-}
-
-function confirmRegister() {
+};
+window.confirmRegister = function() {
   if (currentStep >= 4) return;
-  const step = STEPS[currentStep];
-  const now = new Date();
-  const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-
-  const record = { date: today, type: step, time: timeStr, ts: Date.now() };
-  records.push(record);
-  localStorage.setItem('ponto_records', JSON.stringify(records));
-
-  // update UI
-  document.getElementById(`time-${step}`).textContent = timeStr;
-  document.getElementById(`time-${step}`).classList.add('registered');
-  document.getElementById(`icon-${step}`).classList.add('filled');
-  document.getElementById('empty-msg').style.display = 'none';
-
-  currentStep++;
-  updateBtn();
-  closeModal();
-  renderHistorico();
-}
-
-// ─── TABS ─────────────────────────────────────────────────
-function switchTab(tab) {
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.getElementById(`tab-${tab}`).classList.add('active');
-  document.getElementById(`page-${tab}`).classList.add('active');
-}
-
-// ─── HISTÓRICO ────────────────────────────────────────────
-function renderHistorico() {
-  const MONTHS_PT = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-  const DAYS_PT = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
-  
-  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 30);
-  const filtered = records.filter(r => new Date(r.ts) >= cutoff);
-
-  // group by date
-  const grouped = {};
-  filtered.forEach(r => {
-    if (!grouped[r.date]) grouped[r.date] = [];
-    grouped[r.date].push(r);
+  var step = STEPS[currentStep];
+  var now  = new Date();
+  var timeStr = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+  document.getElementById('btn-confirm').disabled = true;
+  showLoader(true);
+  saveRecord(step, timeStr, function(err) {
+    document.getElementById('btn-confirm').disabled = false;
+    showLoader(false);
+    if (err) { showToast('Erro ao salvar. Verifique a conexão.'); return; }
+    document.getElementById('time-'+step).textContent = timeStr;
+    document.getElementById('time-'+step).classList.add('registered');
+    document.getElementById('icon-'+step).classList.add('filled');
+    document.getElementById('empty-msg').style.display = 'none';
+    currentStep++;
+    updateBtn();
+    closeModal();
+    renderHistorico();
+    showToast(step.charAt(0).toUpperCase()+step.slice(1) + ' registrada às ' + timeStr);
   });
+};
+document.getElementById('modal').addEventListener('click', function(e){ if(e.target===this) window.closeModal(); });
 
-  const dates = Object.keys(grouped).sort().reverse();
-  const container = document.getElementById('historico-list');
-  const emptyEl = document.getElementById('historico-empty');
+// ─── TABS ─────────────────────────────────────────────────────
+window.switchTab = function(tab) {
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); });
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.getElementById('page-'+tab).classList.add('active');
+};
 
-  if (dates.length === 0) {
-    if (emptyEl) emptyEl.style.display = '';
-    // remove old cards
-    container.querySelectorAll('.hist-day-card').forEach(el => el.remove());
-    return;
-  }
+// ─── HISTÓRICO ────────────────────────────────────────────────
+function renderHistorico() {
+  var MONTHS_PT = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  var DAYS_PT   = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  var grouped   = {};
+  allRecords.forEach(function(r) {
+    if (!grouped[r.date]) grouped[r.date] = [];
+    if (!grouped[r.date].find(function(x){ return x.type===r.type; })) grouped[r.date].push(r);
+  });
+  var dates = Object.keys(grouped).sort().reverse();
+  var container = document.getElementById('historico-list');
+  var emptyEl   = document.getElementById('historico-empty');
+  container.querySelectorAll('.hist-day-card').forEach(function(el){ el.remove(); });
+  if (dates.length === 0) { if (emptyEl) emptyEl.style.display=''; return; }
   if (emptyEl) emptyEl.style.display = 'none';
-  container.querySelectorAll('.hist-day-card').forEach(el => el.remove());
-
-  dates.forEach(dateKey => {
-    const [y,mo,d] = dateKey.split('-').map(Number);
-    const dateObj = new Date(y, mo-1, d);
-    const dayLabel = `${DAYS_PT[dateObj.getDay()]}, ${String(d).padStart(2,'0')} ${MONTHS_PT[mo-1]}`;
-    const recs = grouped[dateKey];
-
-    // calc total
-    const ent = recs.find(r => r.type === 'entrada');
-    const sai = recs.find(r => r.type === 'saida');
-    let totalStr = '';
+  dates.forEach(function(dateKey) {
+    var parts   = dateKey.split('-').map(Number);
+    var dateObj = new Date(parts[0], parts[1]-1, parts[2]);
+    var dayLabel= DAYS_PT[dateObj.getDay()] + ', ' + String(parts[2]).padStart(2,'0') + ' ' + MONTHS_PT[parts[1]-1];
+    var recs    = grouped[dateKey];
+    var ent = recs.find(function(r){ return r.type==='entrada'; });
+    var sai = recs.find(function(r){ return r.type==='saida'; });
+    var totalStr = '';
     if (ent && sai) {
-      const pausaRec = recs.find(r => r.type === 'pausa');
-      const retornoRec = recs.find(r => r.type === 'retorno');
-      let pauseMs = 0;
-      if (pausaRec && retornoRec) pauseMs = parseTime(retornoRec.time) - parseTime(pausaRec.time);
-      let diff = parseTime(sai.time) - parseTime(ent.time) - pauseMs;
-      if (diff < 0) diff = 0;
-      const tm = Math.floor(diff/60000);
-      totalStr = `${Math.floor(tm/60)}h ${String(tm%60).padStart(2,'0')}m`;
+      var pRec = recs.find(function(r){ return r.type==='pausa'; });
+      var rRec = recs.find(function(r){ return r.type==='retorno'; });
+      var pauseMs = (pRec && rRec) ? parseTime(rRec.time) - parseTime(pRec.time) : 0;
+      var diff = Math.max(0, parseTime(sai.time) - parseTime(ent.time) - pauseMs);
+      var tm = Math.floor(diff/60000);
+      totalStr = Math.floor(tm/60) + 'h ' + String(tm%60).padStart(2,'0') + 'm';
     }
-
-    const card = document.createElement('div');
+    var card = document.createElement('div');
     card.className = 'hist-day-card';
-    card.innerHTML = `
-      <div class="hist-day-header">
-        <span class="hist-day-label">${dayLabel}</span>
-        ${totalStr ? `<span class="hist-day-total">${totalStr}</span>` : ''}
-      </div>
-      ${['entrada','pausa','retorno','saida'].map(step => {
-        const r = recs.find(x => x.type === step);
-        return `<div class="hist-row">
-          <span class="hist-label">${step.charAt(0).toUpperCase()+step.slice(1)}</span>
-          <span class="hist-time">${r ? r.time : '-- : --'}</span>
-        </div>`;
-      }).join('')}
-    `;
+    card.innerHTML =
+      '<div class="hist-day-header">' +
+        '<span class="hist-day-label">' + dayLabel + '</span>' +
+        (totalStr ? '<span class="hist-day-total">' + totalStr + '</span>' : '') +
+      '</div>' +
+      STEPS.map(function(step) {
+        var r = recs.find(function(x){ return x.type===step; });
+        return '<div class="hist-row"><span class="hist-label">' +
+          step.charAt(0).toUpperCase()+step.slice(1) +
+          '</span><span class="hist-time">' + (r ? r.time : '-- : --') + '</span></div>';
+      }).join('');
     container.appendChild(card);
   });
 }
 
-// ─── EXPORT CSV ───────────────────────────────────────────
-function exportCSV() {
-  if (records.length === 0) { alert('Nenhum registro para exportar.'); return; }
-  let csv = 'Data,Entrada,Pausa,Retorno,Saída\n';
-  const grouped = {};
-  records.forEach(r => {
+// ─── EXPORT CSV ───────────────────────────────────────────────
+window.exportCSV = function() {
+  if (allRecords.length === 0) { showToast('Nenhum registro para exportar.'); return; }
+  var grouped = {};
+  allRecords.forEach(function(r) {
     if (!grouped[r.date]) grouped[r.date] = {};
     grouped[r.date][r.type] = r.time;
   });
-  Object.keys(grouped).sort().forEach(date => {
-    const g = grouped[date];
-    csv += `${date},${g.entrada||''},${g.pausa||''},${g.retorno||''},${g.saida||''}\n`;
+  var csv = 'Data,Entrada,Pausa,Retorno,Saída\n';
+  Object.keys(grouped).sort().forEach(function(date) {
+    var g = grouped[date];
+    csv += date + ',' + (g.entrada||'') + ',' + (g.pausa||'') + ',' + (g.retorno||'') + ',' + (g.saida||'') + '\n';
   });
-  const blob = new Blob([csv], { type: 'text/csv' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = 'ponto_registros.csv'; a.click();
-}
-
-// ─── LOGOUT ───────────────────────────────────────────────
-function logout() {
-  if (confirm('Deseja sair?')) alert('Sessão encerrada.');
-}
-
-// fecha modal ao clicar fora
-document.getElementById('modal').addEventListener('click', function(e) {
-  if (e.target === this) closeModal();
-});
-
-init();
+  var blob = new Blob([csv], { type: 'text/csv' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ponto_registros.csv';
+  a.click();
+  showToast('CSV exportado!');
+};
 </script>
 </body>
 </html>
